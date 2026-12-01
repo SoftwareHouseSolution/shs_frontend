@@ -132,18 +132,41 @@ on a phone.
 Only needed when the app itself has to be reinstalled (new native code, new permissions, Expo SDK
 upgrade). The website is not rebuilt.
 
-1. Build the APK with EAS in the Gold-inventory repo.
-2. Rename it `EJewelry-<versionCode>.apk`, e.g. `EJewelry-3.apk`. The number must be higher than
-   the one in the current `latest.json`.
-3. In Gold-inventory, write the new `latest.json` next to it:
-   ```bash
-   node scripts/write-latest-json.js path/to/EJewelry-3.apk 3 1.3.0
+iPhone builds go through TestFlight and never touch this folder. This section is Android only.
+
+Quick checklist (example for version 4 / 1.4.0; add 1 to the current `versionCode`):
+
+1. Download the EAS APK to `C:\Users\Admin\Downloads` and rename it `EJewelry-4.apk`.
+2. Write `latest.json` next to it. **Run it from the Gold-inventory folder**. From anywhere else
+   it fails with `Cannot find module …\scripts\write-latest-json.js`:
+   ```powershell
+   cd C:\Users\Admin\Desktop\web\Gold-inventory
+   node scripts/write-latest-json.js C:/Users/Admin/Downloads/EJewelry-4.apk 4 1.4.0
    # optional 4th argument: minVersionCode (oldest version still allowed to run)
    ```
-4. Upload **the APK first**, then **`latest.json` last**, so a phone never reads a `latest.json`
-   that points at a file that is not there yet. Same commands as section 3. On the server, put
-   `latest.json` in place with `install` (or copy to a temp name and `mv`), so it switches in one step.
-5. Done. The install page and the installed apps see the new version on their next check.
+   It prints the JSON and saves `latest.json` in Downloads, next to the APK.
+3. Copy both files to the server:
+   ```powershell
+   cd C:\Users\Admin\Downloads
+   scp EJewelry-4.apk latest.json <ssh-login>@<server>:/tmp/
+   ```
+4. On the server, move them in: **APK first, `latest.json` last**, so a phone never reads a
+   `latest.json` that points at a file that is not there yet:
+   ```bash
+   sudo install -m 644 /tmp/EJewelry-4.apk /srv/e-jewelry/android/EJewelry-4.apk
+   sudo install -m 644 /tmp/latest.json   /srv/e-jewelry/android/latest.json
+   rm /tmp/EJewelry-4.apk /tmp/latest.json
+   ```
+5. Check it from the PC. `latest.json` must show the new `versionCode`, and the APK must answer
+   `200`, `application/vnd.android.package-archive`, with `Content-Length` equal to `size`:
+   ```bash
+   curl -s  https://www.softwarehouse-sol.com/e-jewelry/android/latest.json
+   curl -sI https://www.softwarehouse-sol.com/e-jewelry/android/EJewelry-4.apk
+   ```
+6. Done. You do not need to rebuild or redeploy the frontend or backend. The install page, the QR
+   code and the installed apps pick up the new version on their next check.
+
+Release log: `2` = 1.2.0 (2026-11-25), `3` = 1.3.0 (2026-12-01).
 
 Keep the previous APK in the folder for a while (a few weeks), so a phone that read the old
 `latest.json` a moment earlier can still finish its download. Delete old ones later by hand.

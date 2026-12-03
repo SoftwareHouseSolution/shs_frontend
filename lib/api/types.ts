@@ -24,6 +24,8 @@ export type SiteSettings = {
   whatsappUrl: string;
   /** Facebook post a client is offered to comment on after sending a review; "" hides it. */
   reviewShareUrl: string;
+  /** Where the QR page (/connect) sends visitors; a site path or a full URL. Absent on an older API. */
+  qrRedirectUrl?: string;
   salesEmail: string;
   careersEmail: string;
   address: string;

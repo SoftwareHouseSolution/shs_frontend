@@ -166,7 +166,9 @@ Quick checklist (example for version 4 / 1.4.0; add 1 to the current `versionCod
 6. Done. You do not need to rebuild or redeploy the frontend or backend. The install page, the QR
    code and the installed apps pick up the new version on their next check.
 
-Release log: `2` = 1.2.0 (2026-11-25), `3` = 1.3.0 (2026-12-01).
+Release log: `2` = 1.2.0 (2026-11-25), `3` = 1.3.0 (2026-12-01), `5` = 1.3.0 (2026-12-08),
+`6` = 1.3.1 (2026-12-08). `4` was built but never published. On 2026-12-08 each new APK replaced the
+older ones in the folder (Abdo's call), so only the current APK is kept.
 
 Keep the previous APK in the folder for a while (a few weeks), so a phone that read the old
 `latest.json` a moment earlier can still finish its download. Delete old ones later by hand.

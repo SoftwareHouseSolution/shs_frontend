@@ -20,10 +20,8 @@ import s from "./install.module.css";
 
 const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic"], weight: ["400", "500", "600"], display: "swap" });
 
-const TESTFLIGHT_URL = IOS_QR_URL;
-
 /* Runs before paint: marks <html> with the visitor's platform, used ONLY to choose which
-   download button a phone sees (iPhone → TestFlight, Android → the APK). Desktop shows
+   download button a phone sees (iPhone → App Store, Android → the APK). Desktop shows
    both QRs. <html> already carries suppressHydrationWarning for the theme script. */
 const PLATFORM = `(function(){try{var u=navigator.userAgent,p=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?"ios":/Android/.test(u)?"android":"desktop";document.documentElement.setAttribute("data-ej-platform",p)}catch(e){}})();`;
 
@@ -39,8 +37,7 @@ const COPY: Record<
     firstTime: string;
     steps: Step[];
     stores: string;
-    iphone: [string, string];
-    ios: { title: string; beta: string; scan: string; open: string; steps: string[]; signin: string };
+    ios: { title: string; scan: string; badge: string; signin: string };
     play: [string, string];
     privacy: string;
     other: { href: string; label: string; lang: Locale };
@@ -62,14 +59,11 @@ const COPY: Record<
       },
     ],
     stores: "المتاجر",
-    iphone: ["للآيفون على TestFlight", "تجريبي"],
     ios: {
       title: "للآيفون",
-      beta: "تجريبي",
-      scan: "صوّر الكود بالآيفون، هيفتح TestFlight، نزّله وافتح الدعوة",
-      open: "افتح على TestFlight",
-      steps: ["نزّل TestFlight من App Store", "افتح الرابط", "اضغط «قبول» وبعدين «تثبيت»"],
-      signin: "الدخول زي أندرويد: اسم المستخدم بتاع Gweb، أو بالإيميل لو محلك مفعّله",
+      scan: "امسح الرمز بكاميرا الآيفون",
+      badge: "تنزيل من",
+      signin: "تسجيل الدخول كما في أندرويد: اسم مستخدم Gweb، أو البريد الإلكتروني إن كان مفعّلًا لمتجرك",
     },
     play: ["Google Play", "قريبًا"],
     privacy: "الخصوصية",
@@ -91,13 +85,10 @@ const COPY: Record<
       },
     ],
     stores: "Stores",
-    iphone: ["iPhone, on TestFlight", "Beta"],
     ios: {
       title: "On iPhone",
-      beta: "Beta",
-      scan: "Scan with your iPhone: it opens TestFlight; install it, then accept the invite",
-      open: "Open in TestFlight",
-      steps: ["Install TestFlight from the App Store", "Open the link", "Tap “Accept”, then “Install”"],
+      scan: "Scan with your iPhone camera",
+      badge: "Download on the",
       signin: "Sign in as on Android: your Gweb username, or email if your shop turned it on",
     },
     play: ["Google Play", "Soon"],
@@ -130,6 +121,21 @@ const STEP_ICON: Record<Step["icon"], React.ReactNode> = {
     </>
   ),
 };
+
+/* Apple's black "Download on the App Store" badge, drawn in markup so it follows lang/dir. */
+function AppStoreBadge({ label, className = "" }: { label: string; className?: string }) {
+  return (
+    <a className={`${s.appStore} ${className}`} href={IOS_QR_URL} target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
+      </svg>
+      <span>
+        <small>{label}</small>
+        <b lang="en">App Store</b>
+      </span>
+    </a>
+  );
+}
 
 /** The site data (for the nav) and the footer details from the CMS. The page must still
     render when the API is down (or, in local dev, not configured), so a failure only drops
@@ -189,9 +195,7 @@ export async function InstallPage({ lang }: { lang: Locale }) {
               <div className={s.androidOnly}>
                 <DownloadButton lang={lang} label={t.download} mb={t.mb} />
               </div>
-              <a className={`${s.button} ${s.iosButton}`} href={TESTFLIGHT_URL} target="_blank" rel="noopener">
-                {t.ios.open}
-              </a>
+              <AppStoreBadge label={t.ios.badge} className={s.iosButton} />
             </div>
 
             {/* The scene: a phone holding the QR in front of a tablet with the app on its
@@ -257,7 +261,7 @@ export async function InstallPage({ lang }: { lang: Locale }) {
 
           <section className={`${s.iosCard} ${s.iosOnly}`} aria-labelledby="ej-ios">
             <h2 id="ej-ios" className={s.iosTitle}>
-              {t.ios.title} <span className={s.beta}>{t.ios.beta}</span>
+              {t.ios.title}
             </h2>
             <div className={s.iosBody}>
               <figure className={s.iosQr}>
@@ -273,34 +277,13 @@ export async function InstallPage({ lang }: { lang: Locale }) {
                 <figcaption>{t.ios.scan}</figcaption>
               </figure>
               <div>
-                <ol className={s.iosSteps}>
-                  {t.ios.steps.map((step, i) => (
-                    <li key={step}>
-                      <span className={s.num} aria-hidden="true">
-                        {i + 1}
-                      </span>
-                      {step}
-                    </li>
-                  ))}
-                </ol>
                 <p className={s.iosSignin}>{t.ios.signin}</p>
               </div>
             </div>
           </section>
 
           <section className={s.stores} aria-label={t.stores}>
-            <a className={s.pill} href={TESTFLIGHT_URL} target="_blank" rel="noopener">
-              <span className={s.pillIco} aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                  <rect x="7" y="2.5" width="10" height="19" rx="2.6" />
-                  <path d="M10.5 5.5h3" />
-                </svg>
-              </span>
-              <span>
-                <b>{t.iphone[0]}</b>
-                <small>{t.iphone[1]}</small>
-              </span>
-            </a>
+            <AppStoreBadge label={t.ios.badge} />
             <span className={s.pill} aria-disabled="true">
               <span className={s.pillIco} aria-hidden="true">
                 <svg viewBox="0 0 24 24">

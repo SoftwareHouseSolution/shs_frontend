@@ -132,7 +132,8 @@ on a phone.
 Only needed when the app itself has to be reinstalled (new native code, new permissions, Expo SDK
 upgrade). The website is not rebuilt.
 
-iPhone builds go through TestFlight and never touch this folder. This section is Android only.
+iPhone builds ship through the App Store (https://apps.apple.com/eg/app/e-jewelry/id6833955118,
+the link and QR on the page) and never touch this folder. This section is Android only.
 
 Quick checklist (example for version 4 / 1.4.0; add 1 to the current `versionCode`):
 

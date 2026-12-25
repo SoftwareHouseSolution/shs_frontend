@@ -10,6 +10,8 @@ import "./chrome.css";
 // Light/dark themes: new tokens and the dark overrides. After chrome.css so it can
 // re-point chrome's surfaces; before rtl.css, which only adds direction rules.
 import "./theme.css";
+// Occasion themes (Christmas, Ramadan, …): re-points the accent tokens of both themes above.
+import "./occasions.css";
 // Right-to-left corrections, last of all: every rule in it is scoped to [dir="rtl"], so it
 // is inert on an English page and can only ever add to the cascade, never reorder it.
 import "./rtl.css";

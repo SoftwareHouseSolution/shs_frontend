@@ -11,6 +11,9 @@ and images and video are loaded from the CMS's media URL. Two consequences:
   should see changes without that, host the frontend on Node instead (`pnpm build && pnpm
   start`, e.g. on a VPS or Vercel): pages then refresh from the CMS every
   `CMS_REVALIDATE_SECONDS` (default 10). See `../README.md` → Deployment.
+- **Occasion themes** (Christmas, Ramadan…) follow the same rule: rebuild once after activating
+  one or changing it. It then starts and ends by itself on its days. A theme that repeats *every year*
+  needs one more rebuild after it ends, to pick up next year's days.
 
 ## Build
 

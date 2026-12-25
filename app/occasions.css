@@ -1,0 +1,437 @@
+/* Occasion themes — Christmas, Ramadan, Eid and the like, switched on in the admin
+   (components/occasion/, content/occasions.ts).
+
+   Inert on an ordinary day: every rule here is scoped to an attribute or a class that only
+   exists while a theme is on. */
+
+/* ── The colour ─────────────────────────────────────────────────────────────────────
+   The --occ-* values are set on <html>, from the API, before the first paint. They re-point
+   the accent tokens in both colour themes; the brand logo is an image and keeps its blue. */
+@media screen {
+  :root[data-occasion-tint] {
+    --accent: var(--occ-light-accent);
+    --accent-hover: var(--occ-light-accent-hover);
+    --accent-fill: var(--occ-light-fill);
+    --accent-fill-hover: var(--occ-light-fill-hover);
+    --brand-blue: var(--occ-light-fill-hover); /* the far end of the header gradients */
+    --accent-soft: var(--occ-light-soft);
+    --accent-tint: var(--occ-light-tint);
+    --sage: var(--occ-light-sage);
+  }
+  :root[data-theme="dark"][data-occasion-tint] {
+    --accent: var(--occ-dark-accent);
+    --accent-hover: var(--occ-dark-accent-hover);
+    --accent-fill: var(--occ-dark-fill);
+    --accent-fill-hover: var(--occ-dark-fill-hover);
+    --brand-blue: var(--occ-dark-fill-hover);
+    --accent-soft: var(--occ-dark-soft);
+    --accent-tint: var(--occ-dark-tint);
+    --sage: var(--occ-dark-sage);
+  }
+  /* PillButton's secondary hover is a literal light blue set from JavaScript; see theme.css. */
+  :root[data-occasion-tint] :is(a, button)[style*="--r-pill"][style*="rgb(201, 217, 238)"] {
+    background: color-mix(in srgb, var(--accent) 24%, var(--surface)) !important;
+  }
+}
+
+/* ── The hanging decoration ─────────────────────────────────────────────────────────
+   A child of the bar, behind its surface and its panels. Full size over the top picture;
+   once the bar turns solid it is over text, so it draws up to a fringe. */
+.swh-occ-strip {
+  --strip-h: 46px;
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  inset-inline: 0;
+  height: var(--strip-h);
+  background: repeat-x center top / auto 100%;
+  pointer-events: none;
+  transform-origin: top;
+  animation: swh-occ-drop 0.8s var(--ease-out) both;
+  transition: height 0.35s var(--ease-out);
+}
+.swh-nav[data-nav-state="solid"] .swh-occ-strip {
+  --strip-h: 24px;
+}
+@media (min-width: 800px) {
+  .swh-occ-strip {
+    --strip-h: 64px;
+  }
+  .swh-nav[data-nav-state="solid"] .swh-occ-strip {
+    --strip-h: 30px;
+  }
+}
+.swh-occ-strip i {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  animation: swh-occ-twinkle 3.6s ease-in-out infinite alternate;
+}
+.swh-occ-strip i + i {
+  animation-delay: -3.6s;
+}
+@keyframes swh-occ-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes swh-occ-twinkle {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── The moving part ────────────────────────────────────────────────────────────────
+   Inside the hero or page header: over the photograph and its scrim, under the words. */
+.swh-occ-stage {
+  position: absolute;
+  z-index: 0; /* a page header's words are at 1, the carousel's scrim at 1 and words at 2 */
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: swh-occ-fade 1.2s ease-out both;
+}
+.hero-carousel > .swh-occ-stage {
+  z-index: 1;
+}
+@keyframes swh-occ-fade {
+  from {
+    opacity: 0;
+  }
+}
+.swh-occ-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Balloons and confetti are big and bright enough to fight with white words in front of
+   them, so they fade out where the words are: the reading side, or on a phone the lower
+   part. Snow and stars are too small to matter. */
+.swh-occ-stage canvas:is([data-effect="balloons"], [data-effect="confetti"]) {
+  --to: right;
+  mask-image: linear-gradient(to var(--to), rgba(0, 0, 0, 0.14) 36%, #000 58%);
+}
+[dir="rtl"] .swh-occ-stage canvas:is([data-effect="balloons"], [data-effect="confetti"]) {
+  --to: left;
+}
+@media (max-width: 799px) {
+  .swh-occ-stage canvas:is([data-effect="balloons"], [data-effect="confetti"]) {
+    mask-image: linear-gradient(to bottom, #000 26%, rgba(0, 0, 0, 0.14) 40%);
+  }
+}
+.swh-occ-track {
+  position: absolute;
+  inset: 0;
+}
+.swh-occ-track [data-walker] {
+  position: absolute;
+  left: 0;
+  background-repeat: no-repeat;
+  will-change: transform;
+  transform: translateX(-200px);
+}
+.swh-occ-say {
+  position: absolute;
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 14px;
+  background: #fff;
+  color: #16191d;
+  font: var(--nav-link);
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  translate: -50% 0;
+  opacity: 0;
+  scale: 0.85;
+  transform-origin: calc(50% + var(--tail, 0px)) 120%;
+  transition:
+    opacity 0.25s ease,
+    scale 0.35s var(--ease-emph);
+}
+.swh-occ-say::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 6px);
+  left: calc(50% + var(--tail, 0px) - 5px);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  rotate: 45deg;
+}
+.swh-occ-say[data-on="true"] {
+  opacity: 1;
+  scale: 1;
+}
+.swh-occ-ground {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  background: repeat-x center bottom;
+}
+.swh-occ-flyer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(130px, 17vw, 250px);
+  animation: swh-occ-fly 46s linear 3s infinite both;
+}
+.swh-occ-stage[data-compact] .swh-occ-flyer {
+  width: clamp(90px, 11vw, 150px);
+}
+/* `left` in %, because the distance is the picture's width; the sleigh crosses in the first
+   third and is away for the rest. */
+@keyframes swh-occ-fly {
+  0% {
+    left: -30%;
+    top: 34%;
+    rotate: -7deg;
+  }
+  18% {
+    top: 21%;
+    rotate: 0deg;
+  }
+  36%,
+  100% {
+    left: 104%;
+    top: 27%;
+    rotate: 5deg;
+  }
+}
+.swh-occ-stage[data-running="false"] .swh-occ-flyer {
+  animation-play-state: paused;
+}
+/* In a page header on a phone the words reach the bottom edge: no room for a bubble. */
+@media (max-width: 799px) {
+  .swh-occ-stage[data-compact] .swh-occ-say {
+    display: none;
+  }
+}
+
+/* ── The greeting card and its button ───────────────────────────────────────────────
+   The end corner, below the contact rail: the start side is where the hero's headline and
+   button are. Low and wide rather than tall, so it stays under the rail on a laptop. */
+.swh-occ {
+  position: fixed;
+  z-index: calc(var(--nav-z) - 3); /* over the page, under the rail, the bar and the drawer */
+  bottom: max(16px, env(safe-area-inset-bottom));
+  inset-inline: 16px;
+  display: grid;
+  justify-items: end;
+  align-items: end;
+  pointer-events: none;
+}
+.swh-occ > * {
+  grid-area: 1 / 1;
+  pointer-events: auto;
+}
+.swh-occ > [inert] {
+  pointer-events: none;
+}
+.swh-occ-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 11px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-pill);
+  background: var(--surface-raised);
+  color: var(--accent);
+  font: var(--nav-link);
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(22, 25, 29, 0.16);
+  transition:
+    background-color var(--t-menu),
+    color var(--t-menu),
+    opacity 0.25s ease,
+    scale 0.35s var(--ease-emph);
+  animation: swh-occ-fade 0.6s ease-out both;
+}
+.swh-occ-button[inert] {
+  opacity: 0;
+  scale: 0.6;
+  animation: none;
+}
+.swh-occ-button svg {
+  width: 22px;
+  height: 22px;
+}
+.swh-occ-button:hover {
+  background: var(--accent-fill);
+  color: #fff;
+}
+.swh-occ-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  width: min(400px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgba(22, 25, 29, 0.26);
+  transform-origin: calc(100% - 23px) calc(100% - 23px); /* grows out of the button */
+  transition:
+    opacity 0.25s ease,
+    transform 0.45s var(--ease-emph),
+    visibility 0s;
+}
+[dir="rtl"] .swh-occ-card {
+  transform-origin: 23px calc(100% - 23px);
+}
+.swh-occ-card[inert] {
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.85);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+.swh-occ-card__top {
+  position: relative;
+  background: linear-gradient(160deg, var(--accent-fill), var(--accent-fill-hover));
+}
+/* String lights have no picture: a band of the colour instead. */
+.swh-occ-card:has(> .swh-occ-card__top:not([data-scene])) {
+  grid-template-columns: 10px minmax(0, 1fr);
+}
+.swh-occ-card__top img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.swh-occ-card__close {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+.swh-occ-card__close:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.swh-occ-card__close svg {
+  width: 16px;
+  height: 16px;
+}
+.swh-occ-card__body {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 14px 16px 6px;
+}
+.swh-occ-card__body p {
+  margin: 0;
+}
+.swh-occ-card__greeting {
+  padding-inline-end: 28px; /* the close button */
+  font-family: var(--f-serif);
+  font-size: 24px;
+  line-height: 1.2;
+}
+.swh-occ-card__message {
+  color: var(--body);
+  font: var(--body-copy);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.swh-occ-card__body > a {
+  margin: 4px 0;
+}
+.swh-occ-card__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  background: none;
+  color: var(--text-subtle);
+  font: var(--nav-link);
+  font-size: 14px;
+  cursor: pointer;
+}
+.swh-occ-card__switch i {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--text-subtle);
+  transition: background-color var(--t-menu);
+}
+.swh-occ-card__switch i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: inset-inline-start var(--t-menu);
+}
+.swh-occ-card__switch[aria-checked="true"] i {
+  background: var(--accent-fill);
+}
+.swh-occ-card__switch[aria-checked="true"] i::after {
+  inset-inline-start: 19px;
+}
+.swh-occ-card__end {
+  margin-bottom: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: var(--nav-link);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swh-occ-strip,
+  .swh-occ-strip i,
+  .swh-occ-stage,
+  .swh-occ-button {
+    animation: none;
+  }
+  .swh-occ-strip,
+  .swh-occ-say,
+  .swh-occ-card,
+  .swh-occ-card[inert],
+  .swh-occ-button {
+    transition: none;
+  }
+}
+@media print {
+  .swh-occ,
+  .swh-occ-strip,
+  .swh-occ-stage {
+    display: none;
+  }
+}

@@ -52,6 +52,31 @@ export type SiteData = {
   /** Published legal pages (Admin → Site → Legal pages). A page not listed here is switched
       off; `inFooter` says whether the footer links to it. */
   legalPages: { slug: string; title: string; inFooter: boolean }[];
+  /** Activated occasion themes, now or later, in winning order: show the first whose
+      startsAt/endsAt include the present moment. Absent on an older API. */
+  occasions?: Occasion[];
+};
+
+type Shades = { accent: string; accentHover: string; fill: string; fillHover: string; soft: string; tint: string; sage: string };
+
+/** An occasion theme (Admin → Site → Occasion themes). `key` names one run of it: next
+    year's Christmas has another key, so a visitor who hid this year's sees it. */
+export type Occasion = {
+  key: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  decoration: string;
+  effect: string;
+  showStrip: boolean;
+  showCharacters: boolean;
+  showCard: boolean;
+  palette: { light: Shades; dark: Shades };
+  tintSite: boolean;
+  greeting: string;
+  message: string;
+  button: Cta | null;
+  stripImage: string | null;
+  cardImage: string | null;
 };
 
 /** A legal page (the privacy policy). `body` is the simple Markdown the admin edits. */

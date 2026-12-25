@@ -59,6 +59,14 @@ export type UIStrings = {
   /** "Show slide {n} of {total}" — both numbers substituted by the component. */
   showSlide: (n: number, total: number) => string;
 
+  /* ── Occasion themes ──────────────────────────────────────────────────────────── */
+  occasionDecorations: string;
+  occasionOpen: string;
+  occasionClose: string;
+  /** Shown only in the admin's preview. */
+  occasionPreview: string;
+  occasionEndPreview: string;
+
   /* ── Clients directory ────────────────────────────────────────────────────────── */
   findAClient: string;
   nameOrLocation: string;
@@ -166,6 +174,12 @@ const en: UIStrings = {
   pauseSlideshow: "Pause slideshow",
   showSlide: (n, total) => `Show slide ${n} of ${total}`,
 
+  occasionDecorations: "Festive decorations",
+  occasionOpen: "greeting and decorations",
+  occasionClose: "Close",
+  occasionPreview: "Preview",
+  occasionEndPreview: "End preview",
+
   findAClient: "Find a client",
   nameOrLocation: "Name or location",
   filterByLocation: "Filter by location",
@@ -254,6 +268,12 @@ const ar: UIStrings = {
   playSlideshow: "تشغيل العرض",
   pauseSlideshow: "إيقاف العرض",
   showSlide: (n, total) => `عرض الشريحة ${n} من ${total}`,
+
+  occasionDecorations: "زينة المناسبة",
+  occasionOpen: "التهنئة والزينة",
+  occasionClose: "إغلاق",
+  occasionPreview: "معاينة",
+  occasionEndPreview: "إنهاء المعاينة",
 
   findAClient: "ابحث عن عميل",
   nameOrLocation: "الاسم أو الموقع",

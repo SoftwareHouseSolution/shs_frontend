@@ -27,6 +27,11 @@ pnpm typecheck
   analytics for the CMS dashboard: reports each page view on open, every 15s while visible,
   and on leave (sendBeacon); counts only visible time; silent under Do-Not-Track/GPC or
   `NEXT_PUBLIC_ANALYTICS=off`.
+- `components/occasion/` + `content/occasions.ts` + `app/occasions.css` — occasion themes
+  switched on in the CMS (Site → Occasion themes). `/site/` lists every activated theme with its
+  exact start and end, and the browser decides which is on, so a cached page still changes on
+  time. A small script in `app/[lang]/layout.tsx` sets the colours before first paint. Artwork
+  is in `public/assets/occasions/`. With no theme activated none of it reaches the page.
 - `components/chrome/SiteContext.tsx` — site-wide CMS data (settings, navigation, footer,
   social, badges) fetched once in `app/[lang]/layout.tsx` and read by the client chrome.
 
@@ -57,6 +62,7 @@ node tools/check-ds-parity.mjs                            # design-system byte p
 PORT_URL=http://localhost:3001/ node tools/check-nav.mjs  # navigation + drawer (45 checks)
 PORT_URL=http://localhost:3001/ node tools/check-hero.mjs # carousel + reduced motion (17 checks)
 PORT_URL=http://localhost:3001/ node tools/check-ux.mjs   # 2026-10 UI/UX pass (31 checks)
+PORT_URL=http://localhost:3001/ node tools/check-occasions.mjs  # occasion themes: every look, off switch, motion, focus
 ```
 
 Every check also takes `SITE_LANG=ar`. `tools/check-clients.mjs` predates the map and still

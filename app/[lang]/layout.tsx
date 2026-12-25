@@ -9,8 +9,11 @@ import { SiteProvider } from "@/components/chrome/SiteContext";
 import { Preloader } from "@/components/chrome/Preloader";
 import { NavigationProgress } from "@/components/chrome/NavigationProgress";
 import { VisitTracker } from "@/components/chrome/VisitTracker";
+import { OccasionMount } from "@/components/occasion/OccasionMount";
 import { LOCALES, DIR, HTML_LANG, isLocale, type Locale } from "@/content/i18n";
+import { occasionBootstrap } from "@/content/occasions";
 import { getSite } from "@/lib/api/content";
+import type { Occasion } from "@/lib/api/types";
 
 /* Both languages are prerendered. `dynamicParams = false` makes /fr a 404 at build time
    rather than an attempted on-demand render — which `output: "export"` could not serve
@@ -22,6 +25,8 @@ export function generateStaticParams() {
 }
 
 type Params = { params: Promise<{ lang: string }> };
+
+const NO_OCCASIONS: Occasion[] = []; // an API older than occasion themes sends no list
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { lang } = await params;
@@ -66,6 +71,9 @@ export default async function LangLayout({
     <>
       {/* Copies lang/dir onto <html> after mount — see the note in app/layout.tsx. */}
       <HtmlLangSync lang={HTML_LANG[lang]} dir={DIR[lang]} />
+      {/* Colours the page for an occasion theme before anything is painted. Not rendered at all
+          while no theme is activated in the admin. */}
+      {site.occasions?.length ? <script dangerouslySetInnerHTML={{ __html: occasionBootstrap(site.occasions) }} /> : null}
       {/* First in the body so it paints before any page content; dismissed by its own
           inline script, not by hydration. See components/chrome/Preloader.tsx. */}
       <Preloader lang={lang} logoOnLight={site.settings.logoOnLight} logoOnDark={site.settings.logoOnDark} />
@@ -93,6 +101,9 @@ export default async function LangLayout({
           <SocialRail lang={lang} />
           {/* Anonymous page-flow analytics for the CMS dashboard; renders nothing. */}
           <VisitTracker lang={lang} />
+          {/* The occasion theme's decorations and greeting card. Renders nothing, and loads
+              nothing, unless a theme is on today (or an admin opened a preview link). */}
+          <OccasionMount occasions={site.occasions ?? NO_OCCASIONS} lang={lang} />
         </SiteProvider>
       </div>
     </>

@@ -174,6 +174,24 @@
   bottom: 0;
   background: repeat-x center bottom;
 }
+/* The snow that builds up (components/occasion/snow.ts): one layer behind the characters, one
+   in front, tall enough for what the truck throws over its cab. */
+.swh-occ-stage .swh-occ-snow {
+  inset: auto 0 0;
+  height: 170px;
+}
+.swh-occ-truck {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  visibility: hidden;
+  will-change: transform;
+}
+.swh-occ-truck i {
+  position: absolute;
+  inset: 0;
+  background-size: 600% 200%;
+}
 .swh-occ-flyer {
   position: absolute;
   top: 0;

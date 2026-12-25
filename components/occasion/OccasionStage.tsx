@@ -15,6 +15,7 @@ import { useReducedMotion } from "@/components/chrome/useReducedMotion";
 import { artOf } from "@/content/occasions";
 import type { Occasion } from "@/lib/api/types";
 import { createEffect } from "./effects";
+import { createSnow, DRIFTS, type Snow } from "./snow";
 import { COLUMNS, ROWS, arrival, frameOf, groupWidth, planCrossing, poseAt, positions, type Pose } from "./walk";
 
 const WIDE = 800;
@@ -29,7 +30,11 @@ export function OccasionStage({ occasion, rtl, compact }: { occasion: Occasion; 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const sayRef = useRef<HTMLParagraphElement>(null);
+  const snowBackRef = useRef<HTMLCanvasElement>(null);
+  const snowFrontRef = useRef<HTMLCanvasElement>(null);
+  const truckRef = useRef<HTMLDivElement>(null);
   const hasWalkers = occasion.showCharacters && art.walkers.length > 0;
+  const hasSnow = hasWalkers && Boolean(art.snowTruck) && !reduce;
   const hasEffect = occasion.effect !== "none" && !(reduce && occasion.effect !== "stars");
 
   useEffect(() => {
@@ -41,6 +46,10 @@ export function OccasionStage({ occasion, rtl, compact }: { occasion: Occasion; 
 
     let width = 0;
     let time = 0;
+    let walked = 0; // the characters' own clock: deep snow slows it and can stop it
+    let strain = 0; // 0–1, how hard they are pulling at the snow that holds them
+    let snow: Snow | null = null;
+    let zone = [0, 0]; // where they may get stuck, as fractions from the left
     let crossings: ReturnType<typeof planCrossing>[] = [];
 
     const layout = () => {
@@ -56,12 +65,34 @@ export function OccasionStage({ occasion, rtl, compact }: { occasion: Occasion; 
       const spot = rtl ? 1 - fromStart : fromStart;
       const near = spot < 0.5 ? 1 : -1; // enters from the edge nearest its spot, so the greeting comes soon
       crossings = [planCrossing(cast, near, width, scale, spot), planCrossing(cast, near > 0 ? -1 : 1, width, scale, spot)];
+      const [back, front, truck] = [snowBackRef.current, snowFrontRef.current, truckRef.current];
+      if (back && front && truck && art.snowTruck) {
+        /* On the hero the snow drifts high at the sides and stays below the slideshow's controls
+           in the middle, and the characters get stuck on the reading side, clear of those and of
+           the card. A page header has neither the room nor the time: it keeps a dusting that
+           takes footprints. */
+        const box = root.getBoundingClientRect();
+        const controls = Array.from(root.parentElement?.querySelectorAll(".hero-carousel__toggle, .hero-carousel__dots") ?? [], (el) => el.getBoundingClientRect());
+        const from = Math.min(...controls.map((c) => c.left)) - box.left;
+        const to = Math.max(...controls.map((c) => c.right)) - box.left;
+        const low = Math.max(box.bottom - Math.max(...controls.map((c) => c.bottom)) - DRIFTS - 2, 4);
+        const high = 18 * scale;
+        const riseAt = (x: number) => {
+          if (compact) return 6;
+          const away = Math.min(Math.max((Math.max(from - x, x - to) - 14) / (wide ? 90 : 30), 0), 1);
+          return low + (high - low) * away * away * (3 - 2 * away);
+        };
+        const [body, load] = Array.from(truck.children) as HTMLElement[];
+        snow = createSnow({ back, front, truck, body, load, image: art.snowTruck }, width, scale, riseAt, !compact && occasion.effect === "snow");
+        zone = wide ? [0.1, 0.36] : [0.05, 0.15];
+        if (rtl) zone = [1 - zone[1], 1 - zone[0]];
+      }
       nodes.forEach((node, i) => {
         const w = art.walkers[i];
         node.hidden = i >= cast.length;
         node.style.width = `${w.width * scale}px`;
         node.style.height = `${w.height * scale}px`;
-        node.style.bottom = `${-w.foot * scale + (art.ground ? 4 : 0)}px`;
+        node.style.bottom = `${-w.foot * scale + (art.ground && !snow ? 4 : 0)}px`;
         node.style.backgroundSize = `${w.width * scale * COLUMNS}px ${w.height * scale * ROWS}px`;
       });
     };
@@ -70,8 +101,11 @@ export function OccasionStage({ occasion, rtl, compact }: { occasion: Occasion; 
       const cast = art.walkers.slice(0, nodes.filter((n) => !n.hidden).length);
       positions(cast, pose, plan).forEach((x, i) => {
         const w = cast[i];
-        const frame = frameOf(w, pose, plan);
-        nodes[i].style.transform = `translate3d(${x}px,0,0) scaleX(${plan.dir})`;
+        // Held by the snow, the legs go on working while the body only rocks.
+        const pull = pose.greeting === null && !pose.turn ? strain * Math.sin(time * 3.4 + i) : 0;
+        const frame = frameOf(w, pull ? { ...pose, distance: pose.distance + pull * 5 * plan.scale } : pose, plan);
+        const lift = snow ? snow.stand(i, x + (w.width * plan.scale) / 2, w.width * plan.scale * 0.42) : 0;
+        nodes[i].style.transform = `translate3d(${x + pull * 1.3 * plan.scale}px,${-lift}px,0) scaleX(${plan.dir})`;
         nodes[i].style.backgroundPosition = `${-(frame % COLUMNS) * w.width * plan.scale}px ${-Math.floor(frame / COLUMNS) * w.height * plan.scale}px`;
       });
       if (!say) return;
@@ -103,11 +137,28 @@ export function OccasionStage({ occasion, rtl, compact }: { occasion: Occasion; 
       if (root.clientWidth !== width) layout();
       effect?.(time, dt);
       if (crossings.length) {
-        let t = time % (crossings[0].length + crossings[1].length);
+        let t = walked % (crossings[0].length + crossings[1].length);
         const back = t >= crossings[0].length;
         if (back) t -= crossings[0].length;
         const plan = crossings[back ? 1 : 0];
-        place(plan, poseAt(plan, t));
+        const pose = poseAt(plan, t);
+        let pace = 1;
+        if (snow) {
+          const cast = art.walkers.slice(0, nodes.filter((n) => !n.hidden).length);
+          const front = plan.dir > 0 ? pose.distance : width - pose.distance;
+          const middle = (front - (plan.dir * groupWidth(cast, plan.scale)) / 2) / width;
+          const walking = pose.greeting === null && pose.turn === 0;
+          const stuck = walking && snow.holds(front, plan.dir, middle > zone[0] && middle < zone[1]);
+          strain += ((stuck ? 1 : 0) - strain) * Math.min(1, dt * 3);
+          if (walking && pose.distance < plan.end) {
+            pace = stuck ? 0 : snow.pace(front);
+            const lefts = positions(cast, pose, plan);
+            for (let i = 0; i < cast.length; i++) snow.step(i, cast[i], lefts[i], pose.distance, plan.dir);
+          }
+          root.dataset.snow = snow.frame(dt, stuck, plan.dir, front);
+        }
+        walked += dt * pace;
+        place(plan, pose);
       }
       request = requestAnimationFrame(frame);
     };
@@ -127,18 +178,19 @@ export function OccasionStage({ occasion, rtl, compact }: { occasion: Occasion; 
       if (entry.isIntersecting) request = requestAnimationFrame(frame);
     });
     layout();
-    if (crossings.length) time = Math.max(0, arrival(crossings[0]) - FIRST_GREETING_S);
+    if (crossings.length) walked = Math.max(0, arrival(crossings[0]) - FIRST_GREETING_S);
     io.observe(root);
     return () => {
       io.disconnect();
       cancelAnimationFrame(request);
     };
-  }, [occasion, art, rtl, compact, reduce, hasWalkers, hasEffect]);
+  }, [occasion, art, rtl, compact, reduce, hasWalkers, hasEffect, hasSnow]);
 
   return (
     <div ref={rootRef} className="swh-occ-stage" aria-hidden="true" data-compact={compact || undefined}>
       {hasEffect ? <canvas ref={canvasRef} data-effect={occasion.effect} /> : null}
       {hasWalkers && art.flyer && !reduce ? <img className="swh-occ-flyer" src={art.flyer} alt="" /> : null}
+      {hasSnow ? <canvas ref={snowBackRef} className="swh-occ-snow" /> : null}
       {hasWalkers ? (
         <div ref={trackRef} className="swh-occ-track">
           {art.walkers.map((w) => (
@@ -151,7 +203,16 @@ export function OccasionStage({ occasion, rtl, compact }: { occasion: Occasion; 
           ) : null}
         </div>
       ) : null}
-      {hasWalkers && art.ground ? (
+      {hasSnow ? (
+        <>
+          <div ref={truckRef} className="swh-occ-truck">
+            <i />
+            <i />
+          </div>
+          <canvas ref={snowFrontRef} className="swh-occ-snow" />
+        </>
+      ) : null}
+      {hasWalkers && art.ground && !hasSnow ? (
         <div className="swh-occ-ground" style={{ backgroundImage: `url("${art.ground.src}")`, backgroundSize: `${art.ground.width}px ${art.ground.height}px`, height: art.ground.height }} />
       ) : null}
     </div>

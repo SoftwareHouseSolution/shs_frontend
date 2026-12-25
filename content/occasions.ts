@@ -69,7 +69,16 @@ export function occasionBootstrap(list: Occasion[]): string {
    turning to greet, 20 frames of greeting on a loop. The numbers are measured from each
    sheet; `stride` is how far one walk cycle carries the feet, so they never slide. */
 
-export type Walker = { sheet: string; width: number; height: number; stride: number; foot: number; beat: number };
+export type Walker = {
+  sheet: string;
+  width: number;
+  height: number;
+  stride: number;
+  foot: number;
+  beat: number;
+  /** Where the feet fall, as fractions of the width, walking right. */
+  feet: number[];
+};
 type Art = {
   strip: string;
   glow: [string, string];
@@ -77,6 +86,9 @@ type Art = {
   scene: { day: string; night: string } | null;
   walkers: Walker[];
   ground?: { src: string; width: number; height: number };
+  /** Set when the ground is snow that takes footprints and builds up (components/occasion/snow.ts):
+      the picture of the truck that clears it. `ground` stands in where nothing may move. */
+  snowTruck?: string;
   flyer?: string;
   icon: "tree" | "crescent" | "sparkle";
 };
@@ -91,10 +103,11 @@ export const ART: Record<string, Art> = {
     glow: glow("christmas"),
     scene: scene("christmas"),
     walkers: [
-      { sheet: file("walk-santa.webp"), width: 29.12, height: 50, stride: 15.389, foot: 1.42, beat: 2.0 },
-      { sheet: file("walk-deer.webp"), width: 31.78, height: 49, stride: 14.822, foot: 1.24, beat: 2.6 },
+      { sheet: file("walk-santa.webp"), width: 29.12, height: 50, stride: 15.389, foot: 1.42, beat: 2.0, feet: [0.5] },
+      { sheet: file("walk-deer.webp"), width: 31.78, height: 49, stride: 14.822, foot: 1.24, beat: 2.6, feet: [0.2, 0.68] },
     ],
     ground: { src: file("christmas-snowbank.svg"), width: 320, height: 14 },
+    snowTruck: file("snow-truck.webp"),
     flyer: file("christmas-sleigh.webp"),
     icon: "tree",
   },
@@ -102,14 +115,14 @@ export const ART: Record<string, Art> = {
     strip: file("ramadan-strip.webp"),
     glow: glow("ramadan"),
     scene: scene("ramadan"),
-    walkers: [{ sheet: file("walk-mesaharati.webp"), width: 31.69, height: 53, stride: 18.217, foot: 0.96, beat: 1.6 }],
+    walkers: [{ sheet: file("walk-mesaharati.webp"), width: 31.69, height: 53, stride: 18.217, foot: 0.96, beat: 1.6, feet: [0.5] }],
     icon: "crescent",
   },
   eid: {
     strip: file("eid-strip.webp"),
     glow: glow("eid"),
     scene: scene("eid"),
-    walkers: [{ sheet: file("walk-kid.webp"), width: 29.68, height: 55, stride: 13.746, foot: 1.36, beat: 1.8 }],
+    walkers: [{ sheet: file("walk-kid.webp"), width: 29.68, height: 55, stride: 13.746, foot: 1.36, beat: 1.8, feet: [0.5] }],
     icon: "crescent",
   },
   adha: {
@@ -117,8 +130,8 @@ export const ART: Record<string, Art> = {
     glow: glow("adha"),
     scene: scene("adha"),
     walkers: [
-      { sheet: file("walk-ram.webp"), width: 41.02, height: 47, stride: 13.879, foot: 1.73, beat: 2.6 },
-      { sheet: file("walk-lamb.webp"), width: 28.88, height: 33, stride: 9.769, foot: 1.22, beat: 2.2 },
+      { sheet: file("walk-ram.webp"), width: 41.02, height: 47, stride: 13.879, foot: 1.73, beat: 2.6, feet: [0.25, 0.7] },
+      { sheet: file("walk-lamb.webp"), width: 28.88, height: 33, stride: 9.769, foot: 1.22, beat: 2.2, feet: [0.25, 0.7] },
     ],
     ground: { src: file("adha-ground.webp"), width: 160, height: 20 },
     icon: "crescent",

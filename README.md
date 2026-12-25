@@ -32,6 +32,8 @@ pnpm typecheck
   exact start and end, and the browser decides which is on, so a cached page still changes on
   time. A small script in `app/[lang]/layout.tsx` sets the colours before first paint. Artwork
   is in `public/assets/occasions/`. With no theme activated none of it reaches the page.
+  At Christmas the ground is live snow (`components/occasion/snow.ts`): it takes footprints, builds up
+  until the characters are stuck, and a truck clears it; about a minute a round, home page only.
 - `components/chrome/SiteContext.tsx` — site-wide CMS data (settings, navigation, footer,
   social, badges) fetched once in `app/[lang]/layout.tsx` and read by the client chrome.
 

@@ -30,7 +30,7 @@ const theme = (over = {}) => ({
 });
 
 const browser = await chromium.launch();
-async function open(path, { over, preview = true, dead = false, ...context } = {}) {
+async function open(path, { over, preview = true, dead = false, clock = false, ...context } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, ...context });
   const page = await ctx.newPage();
   page.errors = [];
@@ -44,6 +44,7 @@ async function open(path, { over, preview = true, dead = false, ...context } = {
       json: { success: true, message: "ok", code: "CONTENT_RETRIEVED", data: theme(over), errors: null, meta: null },
     }),
   );
+  if (clock) await page.clock.install();
   await page.goto(`${BASE}${path}${preview ? "?occasion=check" : ""}`, { waitUntil: "load" });
   return page;
 }
@@ -125,6 +126,54 @@ const cases = {
     await page.waitForTimeout(400);
     const [c, , d] = [await walkerX(page), await page.waitForTimeout(700), await walkerX(page)];
     rec("…and stop once the hero is scrolled past", c === d);
+    return page;
+  },
+
+  /* The whole story takes over a minute, so the page's clock is run forward instead. */
+  async "the snow builds up, holds them, and is cleared"() {
+    const page = await open("/en", { clock: true });
+    const state = () => page.locator(".swh-occ-stage").getAttribute("data-snow");
+    await page.locator("[data-walker]").first().waitFor({ state: "attached" });
+    await page.clock.runFor(500);
+    const truckAtFirst = page.assets.some((url) => url.includes("snow-truck"));
+    const until = async (wanted, seconds) => {
+      for (let s = 0; s < seconds; s++) {
+        if ((await state()) === wanted) return true;
+        await page.clock.runFor(1000);
+      }
+      return false;
+    };
+    rec("snow: in the end they cannot walk", await until("stuck", 150));
+    rec("snow: the truck's picture is fetched only when it is needed", !truckAtFirst && page.assets.some((url) => url.includes("snow-truck")));
+    await page.clock.runFor(1500);
+    const a = await walkerX(page);
+    await page.clock.runFor(700);
+    rec("snow: they stay where they are held", Math.abs((await walkerX(page)) - a) < 6);
+    const clear = await page.evaluate(() => {
+      const layers = [...document.querySelectorAll("canvas.swh-occ-snow")];
+      return layers.length === 2 && layers.every((layer) => {
+        const box = layer.getBoundingClientRect();
+        const zoom = layer.width / box.width;
+        const pen = layer.getContext("2d");
+        return [...document.querySelectorAll(".hero-carousel__toggle, .hero-carousel__dot")].every((el) => {
+          const c = el.getBoundingClientRect();
+          return pen.getImageData((c.left - box.left) * zoom, (c.bottom + 1 - box.top) * zoom, Math.max(1, c.width * zoom), 1).data.every((v, i) => i % 4 !== 3 || v === 0);
+        });
+      });
+    });
+    rec("snow: at its deepest it stays below the slideshow's controls", clear);
+    rec("snow: the truck comes", await until("clearing", 10));
+    rec("snow: and leaves", await until("falling", 60));
+    const b = await walkerX(page);
+    await page.clock.runFor(4000);
+    rec("snow: and they walk again", Math.abs((await walkerX(page)) - b) > 20 || (await count(page, '.swh-occ-say[data-on="true"]')) === 1);
+    return page;
+  },
+
+  async "only Christmas has snow on the ground"() {
+    const page = await open("/en", { over: { decoration: "adha", effect: "none" } });
+    await page.locator(".swh-occ-ground").waitFor({ state: "attached" });
+    rec("Eid al-Adha keeps its grass", (await count(page, ".swh-occ-snow, .swh-occ-truck")) === 0);
     return page;
   },
 
